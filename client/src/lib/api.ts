@@ -1,9 +1,9 @@
 import { PostQueryForm, CollectionJobForm, QueryResponse, CollectionJob, SearchResponse } from "./types";
 
-const API_BASE = "/api";
+const API_BASE = "https://trendit-supabase.onrender.com/api";
 
 class ApiClient {
-  private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  private request = async <T>(endpoint: string, options: RequestInit = {}): Promise<T> => {
     const url = `${API_BASE}${endpoint}`;
     const response = await fetch(url, {
       headers: {
@@ -21,7 +21,7 @@ class ApiClient {
     return response.json();
   }
 
-  async quickSearch(params: PostQueryForm): Promise<SearchResponse> {
+  quickSearch = async (params: PostQueryForm): Promise<SearchResponse> => {
     const searchParams = new URLSearchParams();
     searchParams.append("subreddits", params.subreddits);
     if (params.keywords) searchParams.append("keywords", params.keywords);
@@ -33,46 +33,80 @@ class ApiClient {
     return this.request(`/query/posts/simple?${searchParams.toString()}`);
   }
 
-  async createCollectionJob(job: CollectionJobForm): Promise<CollectionJob> {
+  createCollectionJob = async (job: CollectionJobForm): Promise<CollectionJob> => {
     return this.request("/collect/jobs", {
       method: "POST",
       body: JSON.stringify(job),
     });
   }
 
-  async getCollectionJobs(): Promise<CollectionJob[]> {
-    return this.request("/collect/jobs");
+  getCollectionJobs = async (): Promise<CollectionJob[]> => {
+    const response = await this.request<{jobs: CollectionJob[]}>("/collect/jobs");
+    return response.jobs || [];
   }
 
-  async getCollectionJob(jobId: string): Promise<CollectionJob> {
+  getCollectionJob = async (jobId: string): Promise<CollectionJob> => {
     return this.request(`/collect/jobs/${jobId}`);
   }
 
-  async cancelCollectionJob(jobId: string): Promise<void> {
+  cancelCollectionJob = async (jobId: string): Promise<void> => {
     await this.request(`/collect/jobs/${jobId}/cancel`, {
       method: "POST",
     });
   }
 
-  async getAnalytics(): Promise<any> {
-    return this.request("/analytics");
+  getAnalytics = async (jobId?: string): Promise<any> => {
+    return jobId 
+      ? this.request(`/data/analytics/${jobId}`)
+      : this.request("/data/summary");
   }
 
-  async getDashboardStats(): Promise<any> {
-    return this.request("/stats/dashboard");
+  getDashboardStats = async (): Promise<any> => {
+    return this.request("/data/summary");
   }
 
-  async analyzeSentiment(text: string): Promise<any> {
+  analyzeSentiment = async (text: string): Promise<any> => {
     return this.request("/sentiment/analyze", {
       method: "POST",
       body: JSON.stringify({ text }),
     });
   }
 
-  async exportData(params: any): Promise<any> {
-    return this.request("/export", {
+  exportData = async (format: string, params: any): Promise<any> => {
+    return this.request(`/export/posts/${format}`, {
       method: "POST",
       body: JSON.stringify(params),
+    });
+  }
+
+  // Additional API methods to match backend
+  getScenarioData = async (scenarioId: number, params: any): Promise<any> => {
+    const searchParams = new URLSearchParams(params);
+    return this.request(`/scenarios/${scenarioId}?${searchParams.toString()}`);
+  }
+
+  getDataPosts = async (params: any): Promise<any> => {
+    return this.request("/data/posts", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  }
+
+  getDataComments = async (params: any): Promise<any> => {
+    return this.request("/data/comments", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  }
+
+  getSentimentStatus = async (): Promise<any> => {
+    return this.request("/sentiment/status");
+  }
+
+  analyzeSentimentBatch = async (texts: string[]): Promise<any> => {
+    return this.request("/sentiment/analyze-batch", {
+      method: "POST",
+      body: JSON.stringify({ texts }),
     });
   }
 }

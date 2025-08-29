@@ -9,7 +9,7 @@ export default function RecentJobs() {
     refetchInterval: 5000, // Refresh every 5 seconds for real-time updates
   });
 
-  const recentJobs = jobs?.slice(0, 3) || [];
+  const recentJobs = Array.isArray(jobs) ? jobs.slice(0, 3) : [];
 
   const getStatusColor = (status: string) => {
     switch (status) {
